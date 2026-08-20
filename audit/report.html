@@ -1,0 +1,376 @@
+<title>Revert Lend V3Vault Audit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --bg:#f5f7f9; --surface:#ffffff; --surface-2:#eef1f5; --inset:#f0f3f6;
+    --ink:#161a21; --ink-soft:#48505d; --ink-faint:#6c7480;
+    --border:#e1e5ec; --border-strong:#ccd3dd;
+    --accent:#155e75; --accent-2:#0e7490; --accent-ink:#0b4a5e;
+    --sev-crit:#b42318; --sev-high:#c2410c; --sev-med:#b45309;
+    --sev-low:#0e7490; --sev-info:#4b5563; --ok:#15803d;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.05);
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#0c1015; --surface:#141a22; --surface-2:#1b232d; --inset:#10161d;
+    --ink:#e7edf4; --ink-soft:#a9b2bf; --ink-faint:#7c8593;
+    --border:#242c37; --border-strong:#333c49;
+    --accent:#3bb4cc; --accent-2:#4fc3d6; --accent-ink:#9fdbe7;
+    --sev-crit:#f26d63; --sev-high:#fb923c; --sev-med:#f5c451;
+    --sev-low:#4fc3d6; --sev-info:#97a2b2; --ok:#54cf7f;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.28);
+  }}
+  :root[data-theme="dark"]{
+    --bg:#0c1015; --surface:#141a22; --surface-2:#1b232d; --inset:#10161d;
+    --ink:#e7edf4; --ink-soft:#a9b2bf; --ink-faint:#7c8593;
+    --border:#242c37; --border-strong:#333c49;
+    --accent:#3bb4cc; --accent-2:#4fc3d6; --accent-ink:#9fdbe7;
+    --sev-crit:#f26d63; --sev-high:#fb923c; --sev-med:#f5c451;
+    --sev-low:#4fc3d6; --sev-info:#97a2b2; --ok:#54cf7f;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.28);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif; font-size:16px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px; margin:0 auto; padding:0 24px}
+  code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+  /* ---------- header ---------- */
+  header.top{border-bottom:1px solid var(--border); background:
+    linear-gradient(180deg,color-mix(in srgb,var(--accent) 6%,var(--surface)),var(--surface));}
+  .eyebrow{font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--accent-2); font-weight:500}
+  h1{font-family:"IBM Plex Serif",Georgia,serif; font-weight:600; letter-spacing:-.01em;
+    font-size:clamp(30px,5vw,44px); line-height:1.08; margin:.5rem 0 .2rem; text-wrap:balance}
+  .sub{color:var(--ink-soft); font-size:1.05rem; margin:0 0 1.2rem; max-width:60ch}
+  .metagrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1px;
+    background:var(--border); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-top:.4rem}
+  .metagrid div{background:var(--surface); padding:.7rem .9rem}
+  .metagrid dt{font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); font-weight:600}
+  .metagrid dd{margin:.2rem 0 0; font-size:.9rem; font-family:"IBM Plex Mono",monospace; word-break:break-word}
+
+  .verdict{display:flex; gap:14px; align-items:flex-start; margin:1.5rem 0 1.6rem; padding:1.05rem 1.15rem;
+    border:1px solid var(--border); border-left:4px solid var(--ok); border-radius:12px;
+    background:color-mix(in srgb,var(--ok) 8%,var(--surface)); box-shadow:var(--shadow)}
+  .verdict .mark{color:var(--ok); font-size:1.5rem; line-height:1.2; flex:none}
+  .verdict b{color:var(--ink)}
+  .verdict p{margin:.25rem 0 0; color:var(--ink-soft); font-size:.95rem}
+
+  /* ---------- sections ---------- */
+  section{padding:2.4rem 0; border-top:1px solid var(--border)}
+  h2{font-family:"IBM Plex Serif",Georgia,serif; font-weight:600; font-size:1.55rem; letter-spacing:-.01em;
+    margin:0 0 .3rem; display:flex; align-items:baseline; gap:.6rem}
+  h2 .n{font-family:"IBM Plex Mono",monospace; font-size:.85rem; color:var(--accent-2); font-weight:500}
+  h3{font-family:"IBM Plex Sans",sans-serif; font-weight:600; font-size:1.05rem; margin:1.6rem 0 .5rem}
+  .lead{color:var(--ink-soft); margin:.2rem 0 1.2rem; max-width:68ch}
+  p{max-width:72ch}
+  a{color:var(--accent-2)}
+
+  /* ---------- chips / badges ---------- */
+  .chip{display:inline-flex; align-items:center; gap:.4em; font-family:"IBM Plex Mono",monospace;
+    font-size:11.5px; font-weight:600; letter-spacing:.03em; padding:.18em .6em; border-radius:999px;
+    border:1px solid transparent; white-space:nowrap}
+  .sev-crit{color:var(--sev-crit); background:color-mix(in srgb,var(--sev-crit) 13%,transparent); border-color:color-mix(in srgb,var(--sev-crit) 28%,transparent)}
+  .sev-high{color:var(--sev-high); background:color-mix(in srgb,var(--sev-high) 13%,transparent); border-color:color-mix(in srgb,var(--sev-high) 28%,transparent)}
+  .sev-med{color:var(--sev-med); background:color-mix(in srgb,var(--sev-med) 15%,transparent); border-color:color-mix(in srgb,var(--sev-med) 30%,transparent)}
+  .sev-low{color:var(--sev-low); background:color-mix(in srgb,var(--sev-low) 13%,transparent); border-color:color-mix(in srgb,var(--sev-low) 28%,transparent)}
+  .sev-info{color:var(--sev-info); background:color-mix(in srgb,var(--sev-info) 13%,transparent); border-color:color-mix(in srgb,var(--sev-info) 26%,transparent)}
+  .ok{color:var(--ok); background:color-mix(in srgb,var(--ok) 13%,transparent); border-color:color-mix(in srgb,var(--ok) 28%,transparent)}
+
+  /* ---------- summary finding rows ---------- */
+  .findlist{display:flex; flex-direction:column; gap:10px; margin-top:1rem}
+  .findrow{display:grid; grid-template-columns:auto 1fr auto; gap:.9rem; align-items:center;
+    padding:.8rem 1rem; background:var(--surface); border:1px solid var(--border); border-radius:10px}
+  .findrow .id{font-family:"IBM Plex Mono",monospace; font-weight:600; color:var(--ink); font-size:.9rem}
+  .findrow .t{color:var(--ink-soft); font-size:.92rem; min-width:0}
+  .findrow .t b{color:var(--ink); font-weight:600}
+
+  /* ---------- finding cards ---------- */
+  .finding{background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--stripe,var(--sev-info));
+    border-radius:12px; padding:1.2rem 1.3rem; margin:1.1rem 0; box-shadow:var(--shadow)}
+  .finding[data-sev="low"]{--stripe:var(--sev-low)}
+  .finding[data-sev="info"]{--stripe:var(--sev-info)}
+  .finding .head{display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-bottom:.2rem}
+  .finding h3{margin:0; font-size:1.12rem; flex:1 1 auto; min-width:200px}
+  .finding .body{color:var(--ink-soft); font-size:.95rem}
+  .finding .body :is(p,ul){max-width:none}
+  .kv{margin:.7rem 0 0; font-size:.9rem}
+  .kv b{color:var(--ink)}
+
+  /* ---------- tables ---------- */
+  .tablewrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px; margin:1rem 0; box-shadow:var(--shadow)}
+  table{border-collapse:collapse; width:100%; font-size:.88rem; background:var(--surface)}
+  th,td{text-align:left; padding:.6rem .8rem; border-bottom:1px solid var(--border); vertical-align:top}
+  thead th{background:var(--surface-2); font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--ink-faint); font-weight:600; position:sticky; top:0; white-space:nowrap}
+  tbody tr:last-child td{border-bottom:none}
+  td.mono,th.mono{font-family:"IBM Plex Mono",monospace; font-size:.82rem; white-space:nowrap}
+  td .num{font-variant-numeric:tabular-nums}
+  td code{background:var(--inset); padding:.08em .35em; border-radius:5px; font-size:.82em; border:1px solid var(--border)}
+  .rt{text-align:right; font-variant-numeric:tabular-nums}
+
+  /* inline code in prose */
+  p code, li code, .body code, .kv code{background:var(--inset); padding:.08em .38em; border-radius:5px;
+    font-size:.85em; border:1px solid var(--border); word-break:break-word}
+
+  ul.tight{margin:.5rem 0; padding-left:1.15rem}
+  ul.tight li{margin:.3rem 0; color:var(--ink-soft)}
+  ul.tight li::marker{color:var(--accent-2)}
+
+  .note{font-size:.82rem; color:var(--ink-faint); margin-top:.6rem}
+  .callout{background:var(--inset); border:1px solid var(--border); border-radius:10px; padding:.9rem 1.05rem; margin:1rem 0; font-size:.92rem; color:var(--ink-soft)}
+  .callout b{color:var(--ink)}
+  footer{border-top:1px solid var(--border); padding:2rem 0 3rem; color:var(--ink-faint); font-size:.82rem}
+  footer .mono{color:var(--ink-soft)}
+  @media (max-width:560px){
+    .findrow{grid-template-columns:auto 1fr; }
+    .findrow .cls{grid-column:2; justify-self:start}
+    .metagrid dd{font-size:.8rem}
+  }
+</style>
+
+<header class="top">
+  <div class="wrap" style="padding-top:2.6rem;padding-bottom:2.2rem">
+    <div class="eyebrow">Smart-contract security review · Ethereum mainnet</div>
+    <h1>Revert Lend V3Vault Audit</h1>
+    <p class="sub">A Uniswap-V3-LP-collateralized USDC lending vault with a bespoke oracle, liquidation engine, and leverage transformer — resolved end-to-end and audited for value-extraction and unauthorized-access paths.</p>
+    <dl class="metagrid">
+      <div><dt>Target</dt><dd>V3Vault · rlUSDCv2</dd></div>
+      <div><dt>Address</dt><dd>0x36AEAe0E…E7599</dd></div>
+      <div><dt>Chain</dt><dd>Ethereum (1)</dd></div>
+      <div><dt>Deployed</dt><dd>2025-06-19</dd></div>
+      <div><dt>Review date</dt><dd>2026-08-20</dd></div>
+      <div><dt>Live TVL</dt><dd>0 USDC (unused)</dd></div>
+    </dl>
+
+    <div class="verdict">
+      <div class="mark">✓</div>
+      <div>
+        <b>Verdict — no critical, high, or medium vulnerability found.</b>
+        <p>No qualifying economic (disproportionate-gain) or unauthorized-access path survived review. Accounting rounds uniformly in the protocol's favor, collateral-health checks are backed by a manipulation-resistant Chainlink + TWAP oracle (empirically validated on-chain), and the single whitelisted transformer is bounded by <code>ownerOf == vault</code> and a loan-health post-condition and holds no funds at rest. What remains are two fail-safe configuration issues and the deployment's full centralization.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- AT A GLANCE -->
+  <section style="border-top:none">
+    <h2><span class="n">01</span> Findings at a glance</h2>
+    <p class="lead">Severity is measured against the invariant each issue protects, not today's zero balance. Configured limits admit up to <b>20,000,000 USDC</b> lent / <b>2,000,000 USDC</b> borrowed once lenders arrive.</p>
+    <div class="findlist">
+      <div class="findrow">
+        <span class="id">L-1</span>
+        <span class="t"><b>Oracle <code>maxFeedAge</code> shorter than Chainlink heartbeat</b> (USDT badly, WETH marginally) → intermittent oracle DoS → liquidations blocked → conditional bad-debt risk.</span>
+        <span class="cls chip sev-low">LOW · situationally MED</span>
+      </div>
+      <div class="findrow">
+        <span class="id">L-2</span>
+        <span class="t"><b>LeverageTransformer router args swapped</b> (<code>universalRouter</code> ↔ <code>zeroxAllowanceHolder</code>) → leverage-with-swap mis-routed / broken. No fund risk.</span>
+        <span class="cls chip sev-low">LOW · INFO</span>
+      </div>
+      <div class="findrow">
+        <span class="id">I-1</span>
+        <span class="t"><b>Full centralization under a single EOA</b> owner across all four contracts; no timelock/multisig. Out of attack scope, but the dominant real-world risk.</span>
+        <span class="cls chip sev-info">INFO</span>
+      </div>
+      <div class="findrow">
+        <span class="id">I-2</span>
+        <span class="t"><b>WBTC priced via BTC/USD</b> feed (WBTC≈BTC 1:1). A WBTC depeg over-values collateral. Accepted design risk.</span>
+        <span class="cls chip sev-info">INFO</span>
+      </div>
+    </div>
+    <div class="callout"><b>State note.</b> The vault has never been used — <code>totalSupply = 0</code>, <code>debtSharesTotal = 0</code>, USDC balance <code>0</code>, exchange rates still at their initial <code>Q96</code>, and zero Deposit/Borrow/Repay/Liquidate/Withdraw events since deployment. The "712,700 USDC" discovery figure is stale.</div>
+  </section>
+
+  <!-- RESOLVED SYSTEM -->
+  <section>
+    <h2><span class="n">02</span> Resolved system</h2>
+    <p class="lead">Every contract below was read as <b>verified source</b> on Etherscan; none in the value path is unverified, so no decompilation was required. No proxies — all direct deployments.</p>
+
+    <h3>Bespoke contracts</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Role</th><th>Contract</th><th class="mono">Address</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="chip sev-info">TARGET</span></td><td>V3Vault</td><td class="mono">0x36AEAe0E…E7599</td><td>ERC4626-style vault; asset = USDC</td></tr>
+          <tr><td>Oracle</td><td>V3Oracle</td><td class="mono">0x31c8ae1e…731f</td><td>Chainlink + Uniswap-TWAP, derived-price valuation</td></tr>
+          <tr><td>Rates</td><td>InterestRateModel</td><td class="mono">0xd0524a77…7927</td><td>Kinked jump-rate model</td></tr>
+          <tr><td>Transformer</td><td>LeverageTransformer</td><td class="mono">0xa9bfa7bf…4bb7</td><td>Only whitelisted transformer; leverage in one tx</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Authority &amp; live configuration</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Item</th><th>Value</th><th>Assessment</th></tr></thead>
+        <tbody>
+          <tr><td>Owner (all 4 contracts)</td><td class="mono">0x3895e33b…2dac — EOA</td><td><span class="chip sev-info">CENTRALIZED</span> never transferred; see I-1</td></tr>
+          <tr><td>emergencyAdmin</td><td class="mono">0x0 (unset)</td><td>—</td></tr>
+          <tr><td>Whitelisted transformers</td><td>1 — LeverageTransformer</td><td>bounded (§04)</td></tr>
+          <tr><td>Collateral factors</td><td>USDC 85% · WETH 77.5% · USDT 85% · WBTC 77.5%</td><td><span class="chip ok">SANE</span></td></tr>
+          <tr><td>Limits</td><td>debt 2,000,000e6 · lend 20,000,000e6 · minLoan 1e6</td><td><span class="chip ok">SANE</span></td></tr>
+          <tr><td>reserveFactor / protection</td><td>≈10% / ≈5%</td><td><span class="chip ok">SANE</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Oracle feeds — empirically checked on-chain</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Token</th><th>Feed</th><th class="rt">maxFeedAge</th><th class="rt">Real heartbeat</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>USDC</td><td>USDC/USD</td><td class="rt">86,400 s</td><td class="rt">~24 h</td><td><span class="chip ok">OK</span></td></tr>
+          <tr><td>WETH</td><td>ETH/USD</td><td class="rt">3,600 s</td><td class="rt">~1 h</td><td><span class="chip sev-med">MARGINAL</span></td></tr>
+          <tr><td>USDT</td><td>USDT/USD</td><td class="rt">3,600 s</td><td class="rt">~24 h</td><td><span class="chip sev-crit">BROKEN</span></td></tr>
+          <tr><td>WBTC</td><td>BTC/USD</td><td class="rt">86,400 s</td><td class="rt">~1 h</td><td><span class="chip ok">OK</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout"><b>Empirical validation.</b> <code>getValue(tokenId, USDC)</code> returns dimensionally-correct values — e.g. a WBTC/USDC position priced at <b>$4,973.09</b> for ~0.0601 WBTC + 801.7 USDC (≈$69.4k/BTC, matching the live feed) — ruling out decimals/scaling bugs. WETH/USDT positions revert <code>ChainlinkPriceError()</code>: the live symptom of L-1.</div>
+  </section>
+
+  <!-- FINDINGS -->
+  <section>
+    <h2><span class="n">03</span> Findings</h2>
+
+    <article class="finding" data-sev="low">
+      <div class="head">
+        <h3>L-1 · Oracle staleness threshold shorter than feed heartbeat</h3>
+        <span class="chip sev-low">LOW → MED</span>
+      </div>
+      <div class="body">
+        <p><b>Where:</b> <code>V3Oracle._getChainlinkPriceX96</code> (V3Oracle.sol:379–382) — reverts <code>ChainlinkPriceError()</code> when <code>updatedAt + maxFeedAge &lt; block.timestamp</code>.</p>
+        <p><b>Live fact:</b> the USDT config sets <code>maxFeedAge = 3600 s</code> (1 h), but USDT/USD is a stablecoin feed with a ~24 h heartbeat — observed <b>7.5 h</b> stale at review, so every USDT-containing position currently reverts. WETH (<code>3600 s</code>) equals the ETH/USD heartbeat and reverts on any skipped update.</p>
+        <p><b>Impact:</b> <code>getValue</code> gates borrow, transform's final check, <code>decreaseLiquidityAndCollect</code>, and <b>liquidation</b>. Borrowing simply fails <em>safe</em>. The hazard is that <b>liquidation is blocked</b> (<code>liquidate</code> reverts at <code>_checkLoanIsHealthy</code>, V3Vault.sol:745): a WETH/USDT position opened during a rare fresh window can become insolvent yet un-liquidatable while the feed is stale, socializing bad debt to lenders.</p>
+        <p><b>Why not higher:</b> not attacker-forced (needs an adverse market move during a staleness window; Chainlink timing is uncontrollable), the same freshness is required to open as to liquidate, it fails safe for every value-taking path, and TVL is currently zero.</p>
+        <p class="kv"><b>Fix:</b> set per-feed <code>maxFeedAge ≥ heartbeat + margin</code> (USDT → ≥ 90,000 s; WETH → ≥ 4,200 s); optionally allow liquidation on slightly-stale price while keeping borrows strict.</p>
+      </div>
+    </article>
+
+    <article class="finding" data-sev="low">
+      <div class="head">
+        <h3>L-2 · LeverageTransformer router constructor args swapped</h3>
+        <span class="chip sev-low">LOW / INFO</span>
+      </div>
+      <div class="body">
+        <p><b>Where:</b> <code>Swapper</code> immutables, used in <code>Swapper._routerSwap</code> (Swapper.sol:86–100).</p>
+        <p>On-chain, <code>universalRouter()</code> returns the <b>0x AllowanceHolder</b> address (<code>0x0000…c22734</code>, ~1 KB code) and <code>zeroxAllowanceHolder()</code> returns the <b>Uniswap Universal Router</b> (<code>0x3fC91A3a…</code>, ~18 KB code) — the two constructor arguments are transposed. The "universal-router" branch calls <code>.execute(commands,inputs,deadline)</code> on the AllowanceHolder (no such function → revert); the "0x" branch raw-calls the Universal Router with 0x-style calldata.</p>
+        <p><b>Impact:</b> <code>leverageUp</code>/<code>leverageDown</code> requests that include a swap will mis-route and revert; swap-free leverage still works. <b>No fund risk</b> — the transformer holds no funds at rest, swaps touch only the caller's transient borrowed funds, and the vault's final <code>_requireLoanIsHealthy</code> (V3Vault.sol:571) reverts the whole transform if value fails to land back in the position.</p>
+        <p class="kv"><b>Fix:</b> redeploy with the two addresses in the correct parameter positions, then re-whitelist.</p>
+      </div>
+    </article>
+
+    <article class="finding" data-sev="info">
+      <div class="head">
+        <h3>I-1 · Full centralization under a single EOA</h3>
+        <span class="chip sev-info">INFO</span>
+      </div>
+      <div class="body">
+        <p>Vault, oracle, IRM, and transformer share one EOA owner (<code>0x3895e33b…2dac</code>), no timelock/multisig, <code>emergencyAdmin</code> unset. That key can whitelist an arbitrary transformer (which receives NFT approval and can <code>borrow</code> during transform), rewrite collateral factors and oracle feeds, and withdraw reserves. These are <em>legitimate</em> owner powers (out of attack scope) but represent the dominant real-world risk to depositor funds. <b>Migrate ownership to a timelocked multisig before accepting deposits.</b></p>
+      </div>
+    </article>
+
+    <article class="finding" data-sev="info">
+      <div class="head">
+        <h3>I-2 · WBTC priced as BTC</h3>
+        <span class="chip sev-info">INFO</span>
+      </div>
+      <div class="body">
+        <p>WBTC uses the BTC/USD feed, i.e. assumes WBTC = BTC 1:1. A WBTC depeg would over-value WBTC collateral. Widely-accepted and not attacker-triggerable, but a latent collateral risk to note.</p>
+      </div>
+    </article>
+  </section>
+
+  <!-- INVARIANTS -->
+  <section>
+    <h2><span class="n">04</span> Invariants tested</h2>
+    <p class="lead">The claims that must hold for honest users not to be robbed — each checked against the code and found intact for unprivileged actors.</p>
+    <ul class="tight">
+      <li><b>Backed shares.</b> <code>rlUSDCv2</code> is minted only against USDC received; share price is exchange-rate based, not balance-based → no donation / first-depositor inflation.</li>
+      <li><b>Backed debt.</b> Debt shares grow only behind a passing health check; <code>debtSharesTotal == Σ loans[id].debtShares</code>.</li>
+      <li><b>Collateralization.</b> Every open loan satisfies <code>value·collateralFactor ≥ debt</code> at each mutation (95% buffer on borrow).</li>
+      <li><b>Withdrawal solvency.</b> A lender can never withdraw more than the contract holds, nor more shares than owned.</li>
+      <li><b>Liquidation conservation.</b> The liquidator receives exactly <code>liquidationValue</code> for paying <code>liquidatorCost</code>; shortfall hits reserves then is socialized — never invented.</li>
+      <li><b>Manipulation-resistant pricing.</b> Collateral valued at Chainlink-derived prices; reverts if pool spot deviates &gt; 2% from derived.</li>
+    </ul>
+  </section>
+
+  <!-- ENTRY POINTS -->
+  <section>
+    <h2><span class="n">05</span> Entry-point ledger</h2>
+    <p class="lead">Every externally reachable entry point on the target and why an arbitrary caller cannot abuse it.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Entry point</th><th>Guard</th><th>Why safe</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">deposit / mint</td><td>open</td><td>Mints only for USDC received; exchange-rate share price → no inflation; shares round down.</td></tr>
+          <tr><td class="mono">withdraw / redeem</td><td>balance + allowance</td><td>Caps shares to balance; reverts if <code>balance &lt; assets</code>; shares round up.</td></tr>
+          <tr><td class="mono">borrow</td><td>owner or transform-mode</td><td>Health check w/ 95% buffer (deferred to transform's final check in transform-mode); global/daily debt limits always enforced.</td></tr>
+          <tr><td class="mono">repay</td><td>open</td><td>Reduces debt; rounds against repayer; reverts on zero shares.</td></tr>
+          <tr><td class="mono">liquidate</td><td>position unhealthy</td><td>Pays <code>liquidatorCost</code>, receives exactly <code>liquidationValue</code>; blocked during transform.</td></tr>
+          <tr><td class="mono">create / onERC721Received</td><td>msg.sender == NPM</td><td>Only genuine Uniswap NFTs; creator designates loan owner; replacement bookkeeping health-checked in transform.</td></tr>
+          <tr><td class="mono">transform</td><td>allowlist + owner/approval</td><td>Reentrancy-guarded; post-conditions <code>ownerOf(newTokenId)==vault</code> and <code>_requireLoanIsHealthy</code>.</td></tr>
+          <tr><td class="mono">approveTransform</td><td>tokenOwner==sender</td><td>Grants rights only on caller's own loan.</td></tr>
+          <tr><td class="mono">decreaseLiquidityAndCollect</td><td>owner==sender</td><td>Blocked during transform; health-checked after.</td></tr>
+          <tr><td class="mono">remove</td><td>owner, debtShares==0</td><td>Returns NFT only when fully repaid.</td></tr>
+          <tr><td class="mono">withdrawReserves</td><td>onlyOwner</td><td>Capped at <code>reserves − lent·protectionFactor</code>.</td></tr>
+          <tr><td class="mono">set* (config)</td><td>onlyOwner / emergencyAdmin</td><td>Privileged (I-1); <code>setTransformer</code> rejects self/asset/NPM; <code>cf ≤ 90%</code>.</td></tr>
+          <tr><td class="mono">leverageUp / Down</td><td>via transform only</td><td><code>tokenId==transformedTokenId</code>; fixed router targets (no arbitrary call); no standing allowances; no funds at rest.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- REBUTTAL REGISTER -->
+  <section>
+    <h2><span class="n">06</span> Rebuttal register</h2>
+    <p class="lead">Candidates considered and killed, each with the specific code that closes it.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Candidate</th><th>Why it dies</th></tr></thead>
+        <tbody>
+          <tr><td>ERC4626 first-depositor / donation inflation</td><td>Share↔asset uses <code>lastLendExchangeRateX96</code> (moved only by interest/socialization), not <code>totalAssets/totalSupply</code>. Donations can't move share price.</td></tr>
+          <tr><td>Over-borrow via pool-price manipulation</td><td>Amounts computed at Chainlink-derived <code>derivedSqrtPriceX96</code>; <code>_requireMaxDifference(spot,derived,2%)</code> reverts on &gt;2% spot deviation (V3Oracle.sol:486–490).</td></tr>
+          <tr><td>Fee-value inflation via spot-tick manipulation</td><td>Uniswap fee-growth is continuous across tick crossings; moving the tick changes <code>feeGrowthInside</code> only by the attacker's own swap fees (V3Oracle.sol:542–566).</td></tr>
+          <tr><td>Value extraction through transform / transformer</td><td>Bounded by <code>ownerOf(newTokenId)==vault</code> (562–565) and <code>_requireLoanIsHealthy(newTokenId,debt,false)</code> (571); no arbitrary-call target; no funds held.</td></tr>
+          <tr><td>Direct transformer call abusing another user's loan</td><td><code>_validateCaller</code> requires <code>tokenId==vault.transformedTokenId</code>; direct EOA calls revert on <code>IVault(msg.sender).asset()</code>.</td></tr>
+          <tr><td>Liquidator over-collection (partial liquidation)</td><td><code>_sendPositionValue</code> yields exactly <code>liquidationValue</code>; <code>liquidationValue ≤ fullValue</code> always in the partial branch (V3Vault.sol:1138–1152).</td></tr>
+          <tr><td>Reserve-socialization accounting error</td><td>Net post-liquidation reserves fall by exactly <code>reserveCost</code> (verified algebraically); fires only on genuine shortfall (1219–1237).</td></tr>
+          <tr><td>Rounding / splitting drain</td><td>All conversions directionally protocol-favorable; dust repay reverts (<code>NoSharesRepayed</code>).</td></tr>
+          <tr><td>Tampered library in the value path</td><td><code>Math.mulDiv</code> is the canonical Remco-Bloemen 512-bit implementation; verified source compiles to deployed bytecode.</td></tr>
+          <tr><td>Idle-vault interest bomb (14 months)</td><td><code>_updateGlobalInterest</code> runs with <code>debt=0</code> before first debt is added → no jump.</td></tr>
+          <tr><td>Privilege self-grant</td><td>No public path sets owner/<code>emergencyAdmin</code>; <code>Ownable2Step</code> + <code>onlyOwner</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ASSUMPTIONS -->
+  <section>
+    <h2><span class="n">07</span> Assumptions &amp; residual trust</h2>
+    <ul class="tight">
+      <li><b>Chainlink honesty &amp; freshness.</b> Safety leans on the feeds reporting true prices within <code>maxFeedAge</code> — L-1 shows the freshness threshold is mis-set; a compromised feed would mis-value collateral in either direction.</li>
+      <li><b>Owner key (I-1).</b> The single EOA can reconfigure the oracle, whitelist a hostile transformer, or drain reserves. Not verifiable from the contract; named as a trust assumption.</li>
+      <li><b>Router internals</b> (Universal Router, 0x AllowanceHolder) treated as canonical; they matter only to the transformer's transient, health-bounded swaps and are mis-wired per L-2 anyway.</li>
+      <li><b>If assumptions flip:</b> a timelocked-multisig owner drops I-1 to negligible; genuinely short feed heartbeats shrink L-1's liquidation-availability risk.</li>
+    </ul>
+    <div class="callout">A clean on-chain result does <b>not</b> imply the deployed system is production-safe. With today's single-EOA ownership and the L-1 freshness misconfiguration, the largest practical risks to future depositors are <b>governance-key compromise</b> and <b>stale-oracle bad debt</b> — both fixable before the vault is funded.</div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Scope: value-extraction and unauthorized-access paths. Out of scope: transaction ordering / MEV, and privileged parties using powers they legitimately hold. Method: full trust-graph resolution (verified source), live-state &amp; event-timeline reads, on-chain oracle validation, entry-point enumeration, and cross-function / reentrancy / splitting composition analysis, against Ethereum mainnet (chainid 1).</p>
+    <p class="mono">V3Vault 0x36AEAe0E411a1E28372e0d66f02E57744EbE7599 · V3Oracle 0x31c8ae1e…731f · InterestRateModel 0xd0524a77…7927 · LeverageTransformer 0xa9bfa7bf…4bb7</p>
+  </div>
+</footer>
